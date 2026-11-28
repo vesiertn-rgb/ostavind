@@ -135,12 +135,11 @@ h1 em, h2 em { font-style: italic; font-weight: 500; font-variation-settings: "S
 /* ---------- hero: centred headline over a fanned photo carousel ---------- */
 .hero { padding-top: clamp(36px, 5vw, 64px); text-align: center; }
 .g-chip {
-  display: inline-flex; align-items: center; gap: 12px; height: 50px; margin-top: 22px; padding: 0 22px; border-radius: 99px;
-  background: var(--card); box-shadow: var(--shadow); font-size: 16px; color: var(--muted); text-decoration: none;
+  display: inline-flex; align-items: center; gap: 10px; margin-top: 20px; font-size: 16px; color: var(--muted); text-decoration: none;
 }
-.g-chip .stars { display: inline-flex; gap: 2px; color: var(--red); }
-.g-chip .stars svg { width: 19px; height: 19px; }
-.g-chip b { font-size: 18px; }
+.g-chip .stars { display: inline-flex; gap: 0; color: var(--red); }
+.g-chip .stars svg { width: 26px; height: 26px; }
+.g-chip b { font-size: 22px; letter-spacing: -.01em; }
 .g-chip b { color: var(--ink); font-weight: 600; }
 .g-chip:hover b { text-decoration: underline; text-underline-offset: 3px; }
 .hero h1 { margin: 0 auto; max-width: 14ch; color: var(--red); font-size: clamp(44px, 6.4vw, 88px); }
@@ -331,7 +330,7 @@ h1 em, h2 em { font-style: italic; font-weight: 500; font-variation-settings: "S
 <section class="hero" aria-labelledby="hero-h">
   <div class="wrap">
     <h1 id="hero-h">I hjertet av <em>Sundet</em> i Eidsvoll</h1>
-    <a class="g-chip" href="https://www.google.com/maps/search/?api=1&amp;query=Lokkale%20Eidsvoll" target="_blank" rel="noopener" aria-label="4,8 av 5 på Google">Google<span class="stars" aria-hidden="true"><svg><use href="#l-star"/></svg><svg><use href="#l-star"/></svg><svg><use href="#l-star"/></svg><svg><use href="#l-star"/></svg><svg><use href="#l-star"/></svg></span><b>4,8</b></a>
+    <a class="g-chip" href="https://www.google.com/maps/search/?api=1&amp;query=Lokkale%20Eidsvoll" target="_blank" rel="noopener" aria-label="4,8 av 5 på Google"><span class="stars" aria-hidden="true"><svg><use href="#l-star"/></svg><svg><use href="#l-star"/></svg><svg><use href="#l-star"/></svg><svg><use href="#l-star"/></svg><svg><use href="#l-star"/></svg></span><b>4,8</b></a>
     <p class="lede">Kaffe, vin og noe godt til. Lokkale, tidligere Sesong, i Eidsiva gate 7.</p>
   </div>
   <div class="car" id="car" aria-roledescription="karusell" aria-label="Bilder fra Lokkale">
