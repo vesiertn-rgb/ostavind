@@ -109,6 +109,7 @@ h1 em, h2 em { font-style: italic; font-weight: 500; font-variation-settings: "S
   background: rgba(255, 253, 250, .82); border: 1px solid var(--line); -webkit-backdrop-filter: saturate(1.4) blur(16px); backdrop-filter: saturate(1.4) blur(16px);
   box-shadow: 0 1px 2px rgba(42, 26, 21, .03); transition: box-shadow .3s;
 }
+@media (hover: none) { .bar-pill { background: rgba(255, 253, 250, .95); -webkit-backdrop-filter: none; backdrop-filter: none; } }
 .bar.scrolled .bar-pill { box-shadow: 0 1px 2px rgba(42, 26, 21, .04), 0 12px 30px -12px rgba(42, 26, 21, .18); }
 .brand { grid-column: 1; justify-self: start; display: block; width: 104px; }
 .brand svg { width: 100%; height: auto; }
@@ -436,16 +437,21 @@ h1 em, h2 em { font-style: italic; font-weight: 500; font-variation-settings: "S
   /* A hairline under the bar once the page moves */
   const bar = $('#bar');
   const root = d.documentElement, theme = d.querySelector('meta[name="theme-color"]');
-  const onScroll = () => {
-    bar.classList.toggle('scrolled', scrollY > 8);
-    const top = scrollY < (root.scrollHeight - innerHeight) / 2;
-    if (root.classList.contains('near-top') !== top) {
-      root.classList.toggle('near-top', top);
+  let half = 0, ticking = false, wasScrolled = null, wasTop = null;
+  const measure = () => { half = (root.scrollHeight - innerHeight) / 2; };
+  const update = () => {
+    ticking = false;
+    const y = scrollY, sc = y > 8, top = y < half;
+    if (sc !== wasScrolled) { wasScrolled = sc; bar.classList.toggle('scrolled', sc); }
+    if (top !== wasTop) {
+      wasTop = top; root.classList.toggle('near-top', top);
       if (theme) theme.setAttribute('content', top ? '#FBF8F3' : '#CC3C20');
     }
   };
-  addEventListener('scroll', onScroll, { passive: true });
-  onScroll();
+  addEventListener('scroll', () => { if (!ticking) { ticking = true; requestAnimationFrame(update); } }, { passive: true });
+  addEventListener('resize', () => { measure(); update(); });
+  addEventListener('load', () => { measure(); update(); });
+  measure(); update();
 
   /* Fanned carousel: click or tap a side photo, or swipe */
   const car = $('#car');
@@ -453,8 +459,9 @@ h1 em, h2 em { font-style: italic; font-weight: 500; font-variation-settings: "S
     const slides = [...car.querySelectorAll('.slide')], n = slides.length;
     let cur = 0;
     const lerp = (A, k) => { const a = Math.min(Math.abs(k), A.length - 1), i = Math.floor(a), f = a - i; return i >= A.length - 1 ? A[A.length - 1] : A[i] + (A[i + 1] - A[i]) * f; };
+    let cw = 0;
     const place = () => {
-      const w = slides[0].offsetWidth, gap = Math.max(10, w * .05), s1 = .84, s2 = .72;
+      const w = cw || (cw = slides[0].offsetWidth), gap = Math.max(10, w * .05), s1 = .84, s2 = .72;
       const X = [0, w / 2 + gap + w * s1 / 2]; X.push(X[1] + w * s1 / 2 + gap + w * s2 / 2); X.push(X[2] + w * s2 + gap);
       const S = [1, s1, s2, s2], O = [1, 1, .9, 0];
       const near = ((Math.round(cur) % n) + n) % n;
@@ -507,11 +514,42 @@ h1 em, h2 em { font-style: italic; font-weight: 500; font-variation-settings: "S
       });
       car.addEventListener('pointerleave', () => aim(0));
     }
-    let x0 = null;
-    car.addEventListener('pointerdown', e => { x0 = e.clientX; });
-    addEventListener('pointerup', e => { if (x0 === null) return; const dx = e.clientX - x0; x0 = null; if (Math.abs(dx) > 40) go(goal + (dx < 0 ? 1 : -1)); });
+    /* swipe: the fan follows the finger, then glides to the nearest photo */
+    let drag = null, dragged = false;
+    car.addEventListener('pointerdown', e => {
+      if (e.pointerType === 'mouse') return;
+      cancelAnimationFrame(anim);
+      drag = { x: e.clientX, y: e.clientY, c: cur, t: performance.now(), lx: e.clientX, lt: performance.now(), v: 0, on: false, id: e.pointerId };
+      dragged = false;
+    });
+    car.addEventListener('pointermove', e => {
+      if (!drag || e.pointerId !== drag.id) return;
+      const dx = e.clientX - drag.x, dy = e.clientY - drag.y;
+      if (!drag.on) {
+        if (Math.abs(dx) < 8) return;
+        if (Math.abs(dy) > Math.abs(dx)) { drag = null; return; } /* a vertical swipe scrolls the page */
+        drag.on = dragged = true; car.classList.add('moving');
+        try { car.setPointerCapture(e.pointerId); } catch (_) {}
+      }
+      const step = (cw || slides[0].offsetWidth) * .97, now = performance.now();
+      cur = drag.c - dx / step; place();
+      const dt = now - drag.lt; if (dt > 0) drag.v = .8 * ((e.clientX - drag.lx) / dt) + .2 * drag.v;
+      drag.lx = e.clientX; drag.lt = now;
+    });
+    const end = () => {
+      if (!drag) return;
+      const was = drag; drag = null;
+      if (!was.on) return;
+      const fling = -was.v * 180 / ((cw || slides[0].offsetWidth) * .97); /* px/ms into photos */
+      let to = Math.round(cur + Math.max(-1.5, Math.min(1.5, fling)));
+      to = Math.max(Math.round(was.c) - 2, Math.min(Math.round(was.c) + 2, to));
+      go(to);
+    };
+    car.addEventListener('pointerup', end);
+    car.addEventListener('pointercancel', end);
+    car.addEventListener('click', e => { if (dragged) { e.stopPropagation(); e.preventDefault(); dragged = false; } }, true);
     car.addEventListener('keydown', e => { if (e.key === 'ArrowLeft') go(goal - 1); if (e.key === 'ArrowRight') go(goal + 1); });
-    addEventListener('resize', place);
+    addEventListener('resize', () => { cw = 0; place(); });
 
     place();
   }
