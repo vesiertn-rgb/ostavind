@@ -52,7 +52,7 @@ body {
   margin: 0; min-height: 100vh; background: var(--bg); color: var(--text);
   font: 400 17px/1.7 var(--sans); -webkit-font-smoothing: antialiased; overflow-x: clip;
 }
-main { display: block; background: url(img/topo.svg) 0 0 / 900px repeat, var(--bg); } /* faint contour lines, like a height map */
+main { display: block; background: var(--bg) url(img/topo_bg.webp) 0 0 / 900px repeat; } /* faint contour lines, like a height map */
 /* off-white past the top: a block above the page, plus the page colour while near the top */
 body { position: relative; }
 body::before { content: ""; position: absolute; left: 0; right: 0; bottom: 100%; height: 100vh; background: var(--bg); pointer-events: none; }
@@ -146,7 +146,7 @@ h1 em, h2 em { font-style: italic; font-weight: 500; font-variation-settings: "S
 .hero .lede { margin: 16px auto 0; max-width: 44ch; font-size: 18px; }
 
 .car { position: relative; height: calc(var(--cw) * 4 / 3 + 24px); margin-top: clamp(36px, 4.4vw, 56px); overflow: hidden; overflow-x: clip; overflow-y: visible; --cw: clamp(230px, 24vw, 330px); touch-action: pan-y; user-select: none; -webkit-user-select: none; }
-.car-track { list-style: none; margin: 0; padding: 0; position: absolute; inset: 0; will-change: transform; }
+.car-track { list-style: none; margin: 0; padding: 0; position: absolute; inset: 0; }
 .slide {
   position: absolute; left: 50%; top: 12px; width: var(--cw); aspect-ratio: 3 / 4; margin-left: calc(var(--cw) / -2);
   border-radius: 24px; overflow: hidden; background: var(--beige-2); cursor: pointer;
@@ -201,7 +201,7 @@ h1 em, h2 em { font-style: italic; font-weight: 500; font-variation-settings: "S
 .note { margin: 0; font-size: 14px; color: var(--muted); }
 
 /* ---------- menu ---------- */
-.menu { background: url(img/topo.svg) 450px 300px / 900px repeat, var(--beige); margin-top: var(--gap); }
+.menu { background: var(--beige) url(img/topo_beige.webp) 450px 300px / 900px repeat; margin-top: var(--gap); }
 .cards { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; align-items: start; }
 .cards { grid-template-rows: auto 1fr; }
 .cards > .mcard:first-child { grid-row: span 2; }
@@ -226,7 +226,7 @@ h1 em, h2 em { font-style: italic; font-weight: 500; font-variation-settings: "S
 
 /* ---------- one photo treatment for every photo ---------- */
 .ph { position: relative; overflow: hidden; background: var(--beige-2); }
-.ph img, .slide img { filter: saturate(.9) contrast(1.03) brightness(1.02) sepia(.08); }
+
 .ph::after { content: ""; position: absolute; inset: 0; border-radius: inherit; box-shadow: inset 0 0 0 1px rgba(42, 26, 21, .05); pointer-events: none; }
 
 /* ---------- footer ---------- */
