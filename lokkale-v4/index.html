@@ -135,11 +135,12 @@ h1 em, h2 em { font-style: italic; font-weight: 500; font-variation-settings: "S
 /* ---------- hero: centred headline over a fanned photo carousel ---------- */
 .hero { padding-top: clamp(36px, 5vw, 64px); text-align: center; }
 .g-chip {
-  display: inline-flex; align-items: center; gap: 10px; margin-top: 20px; font-size: 16px; color: var(--muted); text-decoration: none;
+  position: relative; display: inline-flex; align-items: center; margin-top: 20px; font-size: 16px; color: var(--muted); text-decoration: none;
 }
 .g-chip .stars { display: inline-flex; gap: 0; color: var(--red); }
-.g-chip .stars svg { width: 26px; height: 26px; }
-.g-chip b { font-size: 22px; letter-spacing: -.01em; }
+.g-chip .stars svg { width: 36px; height: 36px; }
+@media (max-width: 600px) { .g-chip .stars svg { width: 30px; height: 30px; } }
+.g-chip b { position: absolute; left: 100%; top: 50%; transform: translateY(-50%); margin-left: 10px; font-size: 24px; letter-spacing: -.01em; }
 .g-chip b { color: var(--ink); font-weight: 600; }
 .g-chip:hover b { text-decoration: underline; text-underline-offset: 3px; }
 .hero h1 { margin: 0 auto; max-width: 14ch; color: var(--red); font-size: clamp(44px, 6.4vw, 88px); }
