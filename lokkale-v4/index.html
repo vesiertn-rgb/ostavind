@@ -165,6 +165,16 @@ h1 em, h2 em { font-style: italic; font-weight: 500; font-variation-settings: "S
 .car::before { left: 0; background: linear-gradient(90deg, var(--bg), rgba(251, 248, 243, 0)); }
 .car::after { right: 0; background: linear-gradient(270deg, var(--bg), rgba(251, 248, 243, 0)); }
 @media (max-width: 600px) { .car { --cw: 62vw; } }
+/* native swipe row on phones: snap to the middle, side photos shrink a little as they leave the centre */
+.car.native { height: auto; overflow-x: auto; overflow-y: hidden; scroll-snap-type: x mandatory; scrollbar-width: none; -webkit-overflow-scrolling: touch; overscroll-behavior-x: contain; touch-action: auto; }
+.car.native::-webkit-scrollbar { display: none; }
+.car.native::before, .car.native::after { display: none; }
+.car.native .car-track { position: static; display: flex; gap: 12px; width: max-content; padding: 12px calc((100vw - var(--cw)) / 2) 44px; }
+.car.native .slide { position: relative; left: auto; top: auto; margin: 0; flex: none; transform: none; transition: none; scroll-snap-align: center; scroll-snap-stop: always; will-change: auto; }
+@supports (animation-timeline: view()) {
+  .car.native .slide { animation: fan linear both; animation-timeline: view(inline); }
+  @keyframes fan { 0% { transform: scale(.86); opacity: .7; } 50% { transform: scale(1); opacity: 1; } 100% { transform: scale(.86); opacity: .7; } }
+}
 /* ---------- intro card: photo, logo, short story, hours, address ---------- */
 .intro-card {
   display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: clamp(24px, 4vw, 56px); align-items: center;
@@ -459,8 +469,23 @@ h1 em, h2 em { font-style: italic; font-weight: 500; font-variation-settings: "S
     const slides = [...car.querySelectorAll('.slide')], n = slides.length;
     let cur = 0;
     const lerp = (A, k) => { const a = Math.min(Math.abs(k), A.length - 1), i = Math.floor(a), f = a - i; return i >= A.length - 1 ? A[A.length - 1] : A[i] + (A[i + 1] - A[i]) * f; };
+    /* phones and tablets: the phone's own scrolling does the work (scroll-snap), no script per frame */
+    const native = matchMedia('(hover: none), (max-width: 760px)');
+    const setMode = () => {
+      car.classList.toggle('native', native.matches);
+      if (native.matches) {
+        slides.forEach(el => { el.removeAttribute('style'); el.removeAttribute('aria-hidden'); el.removeAttribute('data-far'); el.classList.remove('on'); });
+        /* one photo waiting on the left too, with the first photo centred */
+        const track = car.querySelector('.car-track');
+        if (track.firstElementChild === slides[0]) track.prepend(slides[n - 1]);
+        const s0 = slides[0];
+        car.scrollLeft = s0.offsetLeft + s0.offsetWidth / 2 - car.clientWidth / 2;
+      }
+      else place();
+    };
     let cw = 0;
     const place = () => {
+      if (native.matches) return;
       const w = cw || (cw = slides[0].offsetWidth), gap = Math.max(10, w * .05), s1 = .84, s2 = .72;
       const X = [0, w / 2 + gap + w * s1 / 2]; X.push(X[1] + w * s1 / 2 + gap + w * s2 / 2); X.push(X[2] + w * s2 + gap);
       const S = [1, s1, s2, s2], O = [1, 1, .9, 0];
@@ -480,6 +505,7 @@ h1 em, h2 em { font-style: italic; font-weight: 500; font-variation-settings: "S
     const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
     const ease = t => 1 - Math.pow(1 - t, 3);
     const go = i => {
+      if (native.matches) { slides[((i % n) + n) % n].scrollIntoView({ behavior: reduce ? 'auto' : 'smooth', inline: 'center', block: 'nearest' }); return; }
       goal = i;
       if (reduce) { cur = i; place(); return; }
       cancelAnimationFrame(anim);
@@ -495,7 +521,7 @@ h1 em, h2 em { font-style: italic; font-weight: 500; font-variation-settings: "S
     };
     const track = car.querySelector('.car-track');
     const offset = i => { let k = ((i - cur) % n + n) % n; if (k > n / 2) k -= n; return k; };
-    slides.forEach((el, i) => el.addEventListener('click', () => { let k = ((i - goal) % n + n) % n; if (k > n / 2) k -= n; if (Math.abs(k) > .5) go(goal + Math.round(k)); }));
+    slides.forEach((el, i) => el.addEventListener('click', () => { if (native.matches) { go(i); return; } let k = ((i - goal) % n + n) % n; if (k > n / 2) k -= n; if (Math.abs(k) > .5) go(goal + Math.round(k)); }));
     /* the whole row leans softly toward the mouse, a hint that the side photos can be clicked in; eased every frame */
     if (matchMedia('(hover: hover) and (pointer: fine)').matches && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
       let lean = 0, want = 0, raf = 0;
@@ -514,44 +540,11 @@ h1 em, h2 em { font-style: italic; font-weight: 500; font-variation-settings: "S
       });
       car.addEventListener('pointerleave', () => aim(0));
     }
-    /* swipe: the fan follows the finger, then glides to the nearest photo */
-    let drag = null, dragged = false;
-    car.addEventListener('pointerdown', e => {
-      if (e.pointerType === 'mouse') return;
-      cancelAnimationFrame(anim);
-      drag = { x: e.clientX, y: e.clientY, c: cur, t: performance.now(), lx: e.clientX, lt: performance.now(), v: 0, on: false, id: e.pointerId };
-      dragged = false;
-    });
-    car.addEventListener('pointermove', e => {
-      if (!drag || e.pointerId !== drag.id) return;
-      const dx = e.clientX - drag.x, dy = e.clientY - drag.y;
-      if (!drag.on) {
-        if (Math.abs(dx) < 8) return;
-        if (Math.abs(dy) > Math.abs(dx)) { drag = null; return; } /* a vertical swipe scrolls the page */
-        drag.on = dragged = true; car.classList.add('moving');
-        try { car.setPointerCapture(e.pointerId); } catch (_) {}
-      }
-      const step = (cw || slides[0].offsetWidth) * .97, now = performance.now();
-      cur = drag.c - dx / step; place();
-      const dt = now - drag.lt; if (dt > 0) drag.v = .8 * ((e.clientX - drag.lx) / dt) + .2 * drag.v;
-      drag.lx = e.clientX; drag.lt = now;
-    });
-    const end = () => {
-      if (!drag) return;
-      const was = drag; drag = null;
-      if (!was.on) return;
-      const fling = -was.v * 180 / ((cw || slides[0].offsetWidth) * .97); /* px/ms into photos */
-      let to = Math.round(cur + Math.max(-1.5, Math.min(1.5, fling)));
-      to = Math.max(Math.round(was.c) - 2, Math.min(Math.round(was.c) + 2, to));
-      go(to);
-    };
-    car.addEventListener('pointerup', end);
-    car.addEventListener('pointercancel', end);
-    car.addEventListener('click', e => { if (dragged) { e.stopPropagation(); e.preventDefault(); dragged = false; } }, true);
     car.addEventListener('keydown', e => { if (e.key === 'ArrowLeft') go(goal - 1); if (e.key === 'ArrowRight') go(goal + 1); });
     addEventListener('resize', () => { cw = 0; place(); });
 
-    place();
+    native.addEventListener ? native.addEventListener('change', setMode) : native.addListener(setMode);
+    setMode();
   }
 
   /* Open now, in the bar */
