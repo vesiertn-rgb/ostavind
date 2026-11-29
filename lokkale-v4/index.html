@@ -547,6 +547,7 @@ h1 em, h2 em { font-style: italic; font-weight: 500; font-variation-settings: "S
     };
     car.addEventListener('pointermove', e => { if (e.pointerType !== 'mouse') return; px = e.clientX; py = e.clientY; hover(); });
     car.addEventListener('pointerleave', () => { px = py = -1; hover(); });
+    addEventListener('scroll', () => { if (px >= 0) hover(); }, { passive: true });
     const offset = i => { let k = ((i - cur) % n + n) % n; if (k > n / 2) k -= n; return k; };
     slides.forEach((el, i) => el.addEventListener('click', () => { if (native.matches) { go(i); return; } let k = ((i - goal) % n + n) % n; if (k > n / 2) k -= n; if (Math.abs(k) > .5) go(goal + Math.round(k)); }));
     /* the whole row leans softly toward the mouse, a hint that the side photos can be clicked in; eased every frame */
@@ -555,7 +556,7 @@ h1 em, h2 em { font-style: italic; font-weight: 500; font-variation-settings: "S
       const step = () => {
         lean += (want - lean) * .07;
         if (Math.abs(want - lean) < .05) lean = want;
-        track.style.transform = `translateX(${lean.toFixed(2)}px)`;
+        track.style.transform = `translateX(${lean.toFixed(2)}px)`; hover();
         raf = lean === want ? 0 : requestAnimationFrame(step);
       };
       const aim = v => { want = v; if (!raf) raf = requestAnimationFrame(step); };
