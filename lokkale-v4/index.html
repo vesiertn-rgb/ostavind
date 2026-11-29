@@ -171,7 +171,7 @@ h1 em, h2 em { font-style: italic; font-weight: 500; font-variation-settings: "S
   transition: transform .75s cubic-bezier(.22, 1, .36, 1), opacity .75s cubic-bezier(.22, 1, .36, 1), box-shadow .5s ease;
   will-change: transform;
 }
-@media (hover: hover) { .slide:hover { --h: 1.05; box-shadow: 0 1px 2px rgba(42, 26, 21, .05), 0 24px 44px -18px rgba(42, 26, 21, .36); } }
+@media (hover: hover) { .slide.hov { --h: 1.05; box-shadow: 0 1px 2px rgba(42, 26, 21, .05), 0 24px 44px -18px rgba(42, 26, 21, .36); } }
 .slide img { width: 100%; height: 100%; object-fit: cover; pointer-events: none; }
 .slide.on { cursor: default; }
 .car.moving .slide { transition: box-shadow .5s ease; }
@@ -531,13 +531,22 @@ h1 em, h2 em { font-style: italic; font-weight: 500; font-variation-settings: "S
       car.classList.add('moving');
       const step = t => {
         const p = Math.min(1, (t - t0) / dur);
-        cur = from + (i - from) * ease(p); place();
+        cur = from + (i - from) * ease(p); place(); hover();
         if (p < 1) anim = requestAnimationFrame(step);
         else { cur = i; place(); car.classList.remove('moving'); }
       };
       anim = requestAnimationFrame(step);
     };
     const track = car.querySelector('.car-track');
+    /* hover lift follows the real mouse position, also while photos slide under a still cursor
+       (CSS :hover sticks to the clicked photo until the mouse moves) */
+    let px = -1, py = -1, hov = null;
+    const hover = () => {
+      const el = px < 0 ? null : d.elementFromPoint(px, py)?.closest('.slide') || null;
+      if (el !== hov) { hov && hov.classList.remove('hov'); hov = el; hov && hov.classList.add('hov'); }
+    };
+    car.addEventListener('pointermove', e => { if (e.pointerType !== 'mouse') return; px = e.clientX; py = e.clientY; hover(); });
+    car.addEventListener('pointerleave', () => { px = py = -1; hover(); });
     const offset = i => { let k = ((i - cur) % n + n) % n; if (k > n / 2) k -= n; return k; };
     slides.forEach((el, i) => el.addEventListener('click', () => { if (native.matches) { go(i); return; } let k = ((i - goal) % n + n) % n; if (k > n / 2) k -= n; if (Math.abs(k) > .5) go(goal + Math.round(k)); }));
     /* the whole row leans softly toward the mouse, a hint that the side photos can be clicked in; eased every frame */
