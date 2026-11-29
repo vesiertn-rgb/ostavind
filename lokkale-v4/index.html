@@ -63,7 +63,9 @@
 *, *::before, *::after { box-sizing: border-box; }
 html { overflow-x: clip; background: var(--red); /* red past the bottom, under the footer */ scroll-behavior: smooth; scroll-padding-top: calc(var(--bar-h) + 16px); -webkit-text-size-adjust: 100%; }
 body {
-  margin: 0; min-height: 100vh; background: var(--bg); color: var(--text);
+  margin: 0; min-height: 100vh; color: var(--text);
+  /* red as the body colour (Safari on iPhone uses it for the bounce below the page), cream painted over the top half */
+  background: linear-gradient(var(--bg) 0 50%, transparent 50%) var(--red);
   font: 400 17px/1.7 var(--sans); -webkit-font-smoothing: antialiased; overflow-x: clip;
 }
 main { display: block; background: var(--bg) url(img/topo_bg.webp) 0 0 / 900px repeat; } /* faint contour lines, like a height map */
